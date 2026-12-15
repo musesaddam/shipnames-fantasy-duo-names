@@ -1,0 +1,24 @@
+name: unzip
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -e
+          ZIP=$(ls *.zip | head -n1)
+          mkdir -p _extract
+          unzip -o "$ZIP" -d _extract
+          shopt -s dotglob
+          ENTRIES=$(ls -A _extract | wc -l)
+          if [ "$ENTRIES" = "1" ] && [ -d "_extract/$(ls -A _extract)" ]; then INNER=$(ls -A _extract); mv "_extract/$INNER"/* .; else mv _extract/* .; fi
+          touch .nojekyll
+          rm -rf _extract "$ZIP"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Extract site zip to root"
+          git push
